@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Copito</title>
+    <style>
+    /* Estilos Generales */
+    * {
+      box-sizing: border-box;
+      font-family: 'Times New Roman', sans-serif;
+    }
+
+    body {
+      background-color: #000a97; /* Fondo azul claro */
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh; /* Altura completa de la ventana */
+      overflow: hidden; /* Evita barras de desplazamiento si el botón se mueve fuera del borde */
+    }
+
+    /* Contenedor Principal */
+    .container {
+      background: rgb(248, 30, 1);
+      border: 2px solid #7dbff5; /* Borde azul */
+      border-radius: 12px;
+      padding: 30px;
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 0 10px rgba(91, 181, 255, 0.2); /* Sombra azul suave */
+      position: relative;
+    }
+
+    h1 {
+      color: #0b00a5; /* Azul más oscuro para el encabezado */
+      margin-bottom: 20px;
+    }
+
+    p {
+      color: #3d0000; /* Marron oscuro para el texto */
+      margin-bottom: 30px; /* Más espacio debajo del párrafo */
+      line-height: 1.5; /* Mejora la legibilidad */
+    }
+
+    /* Contenedor de Botones */
+    .buttons {
+      display: flex;
+      justify-content: center; /* Centra los botones horizontalmente */
+      gap: 20px; /* Espacio entre botones */
+      height: 60px; /* Altura fija para un diseño consistente */
+      margin-top: 20px;
+      position: relative; /* CRUCIAL: Esto lo convierte en el contexto de posicionamiento para el botón 'No' */
+      overflow: hidden; /* Oculta partes del botón 'No' que podrían moverse temporalmente fuera de sus límites */
+    }
+
+    /* Estilo Base del Botón 'Sí' */
+    #yesBtn {
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      font-weight: bold;
+      width: 100px; /* Ancho fijo */
+      background-color: #59d9dd; /* Azul */
+      color: rgb(29, 29, 29);
+      z-index: 1; /* Asegura que el botón 'Sí' sea clickeable */
+    }
+
+    #yesBtn:hover {
+        background-color: #01aeff;
+    }
+
+    /* Botón 'No' (ahora un div) - MODIFICADO para agilidad extrema */
+    #noBtn {
+      background-color: #20a0f5; /* Azul */
+      color: rgb(10, 10, 10);
+      position: absolute; /* Permite el movimiento */
+      top: 0;
+      left: 0;
+      z-index: 2; /* Asegura que el botón 'No' esté encima del 'Sí' si se superponen durante el movimiento */
+      transition: all 0.001s linear; /* Movimiento CASI INSTANTÁNEO */
+      padding: 10px 20px; /* Mismo padding para tamaño visual */
+      font-size: 16px; /* Mismo tamaño de fuente */
+      border-radius: 6px; /* Mismo radio de borde */
+      font-weight: bold; /* Mismo peso de fuente */
+      width: 100px; /* Ancho fijo para tamaño igual */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: none; /* Hace que el cursor desaparezca cuando está sobre él - ¡lo último para que no sea clickeable! */
+      user-select: none; /* Evita la selección de texto */
+      pointer-events: none; /* Ignora todos los eventos del mouse en el div mismo */
+    }
+
+    #noBtn:hover {
+        background-color: #014ec2; /* Todavía tiene un estado hover, pero debería ser difícil de alcanzar */
+    }
+
+    /* Reproductor de Audio */
+    audio {
+      margin-top: 30px;
+      width: 100%;
+      outline: none;
+    }
+
+    /* Superposición Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      backdrop-filter: blur(5px);
+    }
+
+    /* Contenido Modal */
+    .modal-content {
+      background: rgb(255, 0, 0);
+      border: 2px solid #ffb6c1;
+      border-radius: 12px;
+      padding: 30px;
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(255, 0, 128, 0.3);
+      animation: fadeIn 0.3s ease-out;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Estilo de la Flecha de Retroceso (para el modal) */
+    #backArrow {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      font-size: 24px;
+      color: #0c0470;
+      cursor: pointer;
+      z-index: 10;
+      text-decoration: none;
+      display: block;
+      padding: 5px;
+    }
+
+    #backArrow:hover {
+        color: #0d0085;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* El texto de 'respuesta' */
+    #respuesta {
+      font-size: 28px;
+      color: #47c8fc;
+      margin-bottom: 25px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    /* Estos elementos se eliminan o su visualización se establece en 'none' */
+    #imagenRespuesta,
+    .hojita,
+    #regresarBtn {
+      display: none;
+    }
+
+    .azul-final {
+      width: 120px;
+      margin: 0 auto;
+      margin-bottom: 0;
+      display: block;
+    }
+
+    /* Ajustes responsivos para pantallas más pequeñas */
+    @media (max-width: 500px) {
+        .container, .modal-content {
+            padding: 20px;
+            width: 95%;
+        }
+        h1 {
+            font-size: 24px;
+        }
+        p {
+            font-size: 14px;
+        }
+        button {
+            padding: 8px 15px;
+            font-size: 14px;
+            width: 90px;
+        }
+        #respuesta {
+            font-size: 22px;
+        }
+        .azul-final {
+            width: 100px;
+        }
+        #backArrow {
+            font-size: 20px;
+            top: 10px;
+            left: 10px;
+        }
+        #noBtn {
+            width: 90px;
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+    }
+  </style>
+</head>
+<body>
+      <div class="container">
+    <h1>Ñoviejita misha❤️</h1>
+    <p>Te escribo esto para recordarte que a pesar de q tu novia es muy enojona y y y jelosa y y y dramatica y eso, esha te ama con todo su cosaron, con toda su alma y con todo su ser, q a pesar de q ño es la mejor novia del mundo(e q vo jos jsjs) esha jeria capaz de hacer hasta lo imposible por tu felicidad, para que siemrpre tengas en tu rostro esa sonrisa q adorna la carita tan linda q tenes, este es un pequeño recordatorio de q tenes a alguien q t ama y q siempre estara para vos, para amarte y hacerte compañia siempre q lo necesites, q nunca se te olvide q sos un ser humano increible y q te mereces todito lo mejor del mundo mi vida❤️.</p>
+    <p1>¿Me amaras tda la vida?❤️</p1>
+    <div class="buttons">
+      <div id="noBtn">Ño</div>
+      <button id="yesBtn">Shiii</button>
+    </div>
+    <audio src="SBM.mp3" controls >
+      Tu navegador no soporta el audio.
+    </audio>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal-content">
+      <a href="#" id="backArrow">&larr;</a>
+
+      <div id="respuesta">Sabía q mibas a dejir q shi jsj🫶</div>
+      <img src= "tiamo.png" class="azul-final">
+    </div>
+  </div>
+
+  <script>
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const modal = document.getElementById("modal");
+    const music = document.getElementById("music");
+    const backArrow = document.getElementById("backArrow");
+    const buttonsContainer = document.querySelector(".buttons");
+
+    let initialNoBtnRect;
+    let yesBtnRect; // Para almacenar la posición y el tamaño del botón "Sí"
+
+    // Valores para la repulsión (ajustados para mayor agresividad)
+    const repulsionRadius = 120; // Radio más grande para activar el movimiento desde más lejos
+    const moveAmount = 250; // Distancia de salto significativamente mayor
+
+    function setInitialPositions() {
+        // Establece la posición inicial del botón 'No'
+        noBtn.style.position = 'static'; // Temporalmente estático para obtener su posición natural
+        initialNoBtnRect = noBtn.getBoundingClientRect();
+        noBtn.style.position = 'absolute'; // Vuelve a absoluto
+        noBtn.style.left = `${initialNoBtnRect.left - noBtn.parentElement.getBoundingClientRect().left}px`;
+        noBtn.style.top = `${initialNoBtnRect.top - noBtn.parentElement.getBoundingClientRect().top}px`;
+
+        // Obtiene la posición y el tamaño del botón 'Sí'
+        yesBtnRect = yesBtn.getBoundingClientRect();
+        // Convierte a coordenadas relativas al 'buttonsContainer'
+        const containerRect = buttonsContainer.getBoundingClientRect();
+        yesBtnRect = {
+            left: yesBtnRect.left - containerRect.left,
+            top: yesBtnRect.top - containerRect.top,
+            right: yesBtnRect.right - containerRect.left,
+            bottom: yesBtnRect.bottom - containerRect.top,
+            width: yesBtnRect.width,
+            height: yesBtnRect.height
+        };
+    }
+
+    window.addEventListener('load', () => {
+        setInitialPositions(); // Establece ambas posiciones iniciales
+        music.play().catch(error => {
+            console.log("Auto-play prevented:", error);
+        });
+    });
+
+    // Función para verificar si una posición se superpone con el botón "Sí"
+    function overlapsWithYesButton(x, y, width, height) {
+        // x, y son las coordenadas de la esquina superior izquierda relativas al buttonsContainer
+        // yesBtnRect ya está en coordenadas relativas al buttonsContainer
+        // Añadir un pequeño margen para evitar superposiciones justo en el borde
+        const margin = 5;
+        return !(x + width < yesBtnRect.left - margin ||
+                 x > yesBtnRect.right + margin ||
+                 y + height < yesBtnRect.top - margin ||
+                 y > yesBtnRect.bottom + margin);
+    }
+
+    // Función para obtener las coordenadas del evento (mouse o táctil)
+    function getEventCoords(e) {
+      if (e.touches && e.touches.length > 0) {
+        return { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY };
+      }
+      return { clientX: e.clientX, clientY: e.clientY };
+    }
+
+    // Listener para mousemove y touchmove en el contenedor para el movimiento agresivo
+    buttonsContainer.addEventListener("mousemove", handleNoButtonMovement);
+    buttonsContainer.addEventListener("touchmove", handleNoButtonMovement);
+
+    function handleNoButtonMovement(e) {
+        // Prevenir el desplazamiento de la página en dispositivos táctiles para evitar interferencias
+        if (e.type === 'touchmove') {
+            e.preventDefault();
+        }
+
+        const { clientX: cursorX, clientY: cursorY } = getEventCoords(e);
+        const noBtnRect = noBtn.getBoundingClientRect();
+        const containerRect = buttonsContainer.getBoundingClientRect();
+
+        const noBtnCenterX = noBtnRect.left + noBtnRect.width / 2;
+        const noBtnCenterY = noBtnRect.top + noBtnRect.height / 2;
+
+        const distanceX = cursorX - noBtnCenterX;
+        const distanceY = cursorY - noBtnCenterY;
+        const distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
+
+        if (distance < repulsionRadius) {
+            const angle = Math.atan2(distanceY, distanceX);
+            let newX = noBtnCenterX + Math.cos(angle) * (repulsionRadius + moveAmount);
+            let newY = noBtnCenterY + Math.sin(angle) * (repulsionRadius + moveAmount);
+
+            newX = newX - containerRect.left - noBtn.offsetWidth / 2;
+            newY = newY - containerRect.top - noBtn.offsetHeight / 2;
+
+            const maxX = containerRect.width - noBtn.offsetWidth;
+            const maxY = containerRect.height - noBtn.offsetHeight;
+
+            newX = Math.max(0, Math.min(newX, maxX));
+            newY = Math.max(0, Math.min(newY, maxY));
+
+            // Ajusta la posición si se superpone con el botón "Sí"
+            let attempts = 0;
+            const maxAttempts = 200;
+            while (overlapsWithYesButton(newX, newY, noBtn.offsetWidth, noBtn.offsetHeight) && attempts < maxAttempts) {
+                // Si se superpone, intenta moverlo a una nueva posición aleatoria
+                newX = Math.random() * maxX;
+                newY = Math.random() * maxY;
+                attempts++;
+            }
+
+            noBtn.style.left = `${newX}px`;
+            noBtn.style.top = `${newY}px`;
+        }
+    }
+
+    // Manejar el clic (o tap) en el botón "No"
+    noBtn.addEventListener("click", handleNoButtonClick);
+    noBtn.addEventListener("touchend", handleNoButtonClick); // Usar touchend para detectar taps
+
+    function handleNoButtonClick(e) {
+        // Evita que el evento click se dispare después de touchend si el dispositivo lo hace
+        if (e.type === 'touchend') {
+            e.preventDefault();
+        }
+
+        const containerRect = buttonsContainer.getBoundingClientRect();
+        const maxX = containerRect.width - noBtn.offsetWidth;
+        const maxY = containerRect.height - noBtn.offsetHeight;
+
+        let newX, newY;
+        let attempts = 0;
+        const maxAttempts = 300; // Más intentos para asegurar una buena posición
+
+        // Calcular el centro del botón "Sí"
+        const yesBtnCenterX = yesBtnRect.left + yesBtnRect.width / 2;
+        const yesBtnCenterY = yesBtnRect.top + yesBtnRect.height / 2;
+
+        // Calcular el punto opuesto para el botón "No"
+        let targetX = (yesBtnCenterX < containerRect.width / 2) ? maxX : 0; // Al extremo opuesto horizontal
+
+        // *** CAMBIO CLAVE AQUÍ: Aumentar la distancia vertical ***
+        const verticalMoveMultiplier = 3; // El triple de distancia vertical
+        let baseVerticalDistance = noBtn.offsetHeight + 50; // Distancia base (tamaño del botón + buffer)
+        let desiredMinVerticalDistance = baseVerticalDistance * verticalMoveMultiplier; // Distancia vertical deseada
+
+        // Determinar si el botón "Sí" está en la mitad superior o inferior del contenedor
+        let targetY;
+        if (yesBtnCenterY < containerRect.height / 2) {
+            // Si "Sí" está en la mitad superior, "No" intenta ir a la parte inferior (maxY)
+            targetY = maxY;
+            // Asegurarse de que esté al menos 'desiredMinVerticalDistance' de la parte superior del botón "Sí"
+            if (targetY - yesBtnRect.bottom < desiredMinVerticalDistance) {
+                targetY = yesBtnRect.bottom + desiredMinVerticalDistance;
+                // Ajustar si se sale del contenedor
+                if (targetY + noBtn.offsetHeight > containerRect.height) {
+                    targetY = maxY; // Volver a maxY si no hay espacio
+                }
+            }
+        } else {
+            // Si "Sí" está en la mitad inferior, "No" intenta ir a la parte superior (0)
+            targetY = 0;
+            // Asegurarse de que esté al menos 'desiredMinVerticalDistance' de la parte inferior del botón "Sí"
+            if (yesBtnRect.top - targetY < desiredMinVerticalDistance) {
+                targetY = yesBtnRect.top - desiredMinVerticalDistance - noBtn.offsetHeight;
+                // Ajustar si se sale del contenedor
+                if (targetY < 0) {
+                    targetY = 0; // Volver a 0 si no hay espacio
+                }
+            }
+        }
+        targetY = Math.max(0, Math.min(targetY, maxY)); // Asegurar que no se salga de los límites verticales
+
+        // Intentar posicionar el botón 'No' en el área "opuesta" con la nueva lógica vertical
+        newX = targetX;
+        newY = targetY;
+
+        // Si la posición inicial calculada se superpone, busca una aleatoria pero lejana
+        let isOverlapping = overlapsWithYesButton(newX, newY, noBtn.offsetWidth, noBtn.offsetHeight);
+
+        if (isOverlapping) {
+             // Si se superpone, busca una nueva posición completamente aleatoria
+             // pero que no se superponga con el botón "Sí"
+            do {
+                newX = Math.random() * maxX;
+                newY = Math.random() * maxY;
+                attempts++;
+            } while (overlapsWithYesButton(newX, newY, noBtn.offsetWidth, noBtn.offsetHeight) && attempts < maxAttempts);
+        } else {
+             // Si la posición opuesta calculada es buena, verifiquemos que no esté muy cerca
+             const currentDistance = Math.sqrt(Math.pow(newX - yesBtnRect.left, 2) + Math.pow(newY - yesBtnRect.top, 2));
+             if (currentDistance < moveAmount * 1.5) { // Un poco más de impulso para la reubicación
+                 do {
+                    newX = Math.random() * maxX;
+                    newY = Math.random() * maxY;
+                    attempts++;
+                } while (overlapsWithYesButton(newX, newY, noBtn.offsetWidth, noBtn.offsetHeight) && attempts < maxAttempts);
+             }
+        }
+
+        noBtn.style.left = `${newX}px`;
+        noBtn.style.top = `${newY}px`;
+    }
+
+    yesBtn.addEventListener("click", () => {
+        modal.style.display = "flex";
+        music.pause();
+    });
+
+    backArrow.addEventListener("click", (event) => {
+        event.preventDefault();
+        modal.style.display = "none";
+    });
+  </script>
+
+</body>
+</html>
